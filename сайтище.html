@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>NoteShare & Focus Time</title>
+  <meta name="description" content="A student hub to share class notes and stay focused with a gamified Pomodoro timer."/>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg: #0b1020;        /* deep navy */
+      --bg2:#0e1630;        /* slightly lighter */
+      --card:#101a33;       /* card surface */
+      --muted:#8aa0ff;      /* accent */
+      --acc:#7bffce;        /* mint */
+      --text:#e8ecff;       /* main text */
+      --sub:#b9c3ff;        /* secondary text */
+      --glass: rgba(255,255,255,0.06);
+      --shadow: 0 10px 30px rgba(0,0,0,.35);
+      --radius: 18px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      color:var(--text); background: radial-gradient(1200px 800px at 80% -10%, rgba(110,95,255,.25), transparent 60%),
+                         radial-gradient(900px 900px at -10% 20%, rgba(0, 232, 190,.2), transparent 40%),
+                         linear-gradient(180deg, var(--bg) 0%, var(--bg2) 100%);
+      background-attachment: fixed;
+    }
+    a{color:inherit}
+    .container{width:min(1120px, 92%); margin-inline:auto}
+    .nav{
+      position:sticky; top:0; z-index:50; backdrop-filter: blur(8px);
+      background: linear-gradient(180deg, rgba(5,8,20,.75), rgba(5,8,20,.35));
+      border-bottom: 1px solid rgba(255,255,255,.06);
+    }
+    .nav-inner{ display:flex; align-items:center; justify-content:space-between; padding:14px 0; }
+    .brand{ display:flex; align-items:center; gap:10px; font-weight:800; letter-spacing:.3px }
+    .logo{
+      width:36px;height:36px; border-radius:10px; display:grid; place-items:center; background:
+        radial-gradient(120% 120% at 0% 0%, var(--acc), transparent 70%),
+        radial-gradient(120% 120% at 100% 100%, var(--muted), transparent 70%),
+        linear-gradient(135deg, #2b355f, #1a2243);
+      box-shadow: 0 6px 18px rgba(0,0,0,.35), inset 0 0 20px rgba(255,255,255,.08);
+      font-weight:900
+    }
+    .nav a.btn{ padding:10px 14px; background:var(--glass); border:1px solid rgba(255,255,255,.08); border-radius:12px; text-decoration:none }
+
+    /* hero */
+    .hero{ padding: 64px 0 32px; display:grid; gap:36px; }
+    .hero h1{ font-size: clamp(28px, 4vw, 48px); line-height:1.05; margin:0 0 10px; }
+    .hero p.lead{ color:var(--sub); max-width:720px; margin:0 }
+    .hero-grid{ display:grid; grid-template-columns: 1.2fr .8fr; gap:20px; align-items:stretch }
+    @media (max-width: 900px){ .hero-grid{ grid-template-columns: 1fr; } }
+
+    .card{
+      background: linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.03));
+      border: 1px solid rgba(255,255,255,.08);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+    .card-inner{ padding: 20px }
+    .pill{ display:inline-flex; gap:8px; align-items:center; padding:6px 10px; border:1px solid rgba(255,255,255,.12); border-radius:999px; background:var(--glass); color:#d9e0ff; font-size:12px; }
+
+    /* grids */
+    .split{ display:grid; grid-template-columns: 1.1fr .9fr; gap:20px }
+    @media (max-width: 1000px){ .split{ grid-template-columns: 1fr; } }
+
+    /* forms */
+    label{ display:block; font-weight:600; margin:14px 0 8px }
+    input, select, textarea{
+      width:100%; padding:12px 14px; border-radius:14px; border:1px solid rgba(255,255,255,.14);
+      background: rgba(255,255,255,.04); color:var(--text); outline:none; transition:.2s;
+    }
+    input:focus, textarea:focus, select:focus{ border-color: var(--acc); box-shadow: 0 0 0 4px rgba(0, 232, 190,.15) }
+    textarea{ min-height: 110px; resize: vertical }
+
+    .btn{ display:inline-flex; align-items:center; gap:10px; padding:12px 16px; border-radius:14px; border:1px solid rgba(255,255,255,.14);
+      background: linear-gradient(180deg, #2b375e, #1a2648); color:var(--text); cursor:pointer; font-weight:700; letter-spacing:.25px; }
+    .btn.secondary{ background: rgba(255,255,255,.06) }
+    .btn.ghost{ background: transparent }
+    .btn:disabled{ opacity:.6; cursor:not-allowed }
+
+    /* tags */
+    .tag{ font-size:12px; padding:4px 8px; border-radius:999px; border:1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.04) }
+
+    /* lists */
+    .list{ display:grid; gap:12px }
+    .note{ display:grid; grid-template-columns: 1fr auto; gap:12px; align-items:center; padding:14px; border:1px solid rgba(255,255,255,.08); border-radius:14px; background: rgba(255,255,255,.03) }
+    .note h4{ margin:0 0 6px }
+    .note p{ margin:0; color:var(--sub) }
+
+    /* timer */
+    .timer{
+      display:grid; place-items:center; text-align:center; padding:26px; border-radius: var(--radius);
+      background: radial-gradient(60% 120% at 50% 0%, rgba(123,255,206,.12), transparent 70%),
+                  radial-gradient(60% 120% at 50% 100%, rgba(138,160,255,.1), transparent 70%),
+                  linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.02));
+      border:1px solid rgba(255,255,255,.08);
+    }
+    .clock{ font-size: clamp(42px, 8vw, 76px); font-weight:800; letter-spacing: 2px; margin: 10px 0 18px }
+    .seg{ display:inline-block; min-width:64px }
+    .timer-controls{ display:flex; gap:10px; flex-wrap:wrap; justify-content:center }
+
+    /* shop */
+    .shop-grid{ display:grid; grid-template-columns: repeat(3, 1fr); gap:14px }
+    @media (max-width: 700px){ .shop-grid{ grid-template-columns: repeat(2, 1fr); } }
+    .skin{
+      position:relative; padding:14px; border-radius:16px; border:1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.04);
+      display:grid; gap:10px; align-content:start
+    }
+    .skin .preview{
+      height:90px; border-radius:12px; display:grid; place-items:center; font-size:34px; font-weight:900;
+      background: linear-gradient(135deg, rgba(138,160,255,.18), rgba(123,255,206,.18));
+      border:1px solid rgba(255,255,255,.08);
+    }
+    .skin.locked .preview{ filter: grayscale(1) opacity(.7) }
+
+    /* footer */
+    footer{ color:var(--sub); padding:40px 0 60px; text-align:center }
+    .muted{ color:var(--sub) }
+    .space{ height:20px }
+  </style>
+</head>
+<body>
+  <nav class="nav">
+    <div class="container nav-inner">
+      <div class="brand">
+        <div class="logo">✦</div>
+        <div>NoteShare & Focus Time</div>
+      </div>
+      <div style="display:flex; gap:10px; align-items:center">
+        <a href="#noteshare" class="btn ghost">NoteShare</a>
+        <a href="#focustime" class="btn">Focus Time</a>
+      </div>
+    </div>
+  </nav>
+
+  <header class="container hero">
+    <div class="hero-grid">
+      <div class="card">
+        <div class="card-inner">
+          <span class="pill">🚀 student hub · бесплатная база конспектов</span>
+          <h1>Share notes. Stay focused. <span style="color:var(--acc)">Smash goals.</span></h1>
+          <p class="lead">Two tools in one beautiful page: <b>NoteShare</b> — classmates upload and browse digital notebooks; <b>Focus Time</b> — a gamified Pomodoro timer (25/5) that rewards your concentration with avatar skins.</p>
+          <div class="space"></div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap">
+            <a href="#noteshare" class="btn">Start NoteShare</a>
+            <a href="#focustime" class="btn secondary">Open Focus Timer</a>
+          </div>
+        </div>
+      </div>
+      <div class="card" style="overflow:hidden">
+        <div class="card-inner" style="display:grid; gap:12px">
+          <div class="pill">✨ Live Preview</div>
+          <div style="display:grid; gap:14px">
+            <div class="note">
+              <div>
+                <h4>Biology — Cell Division</h4>
+                <p>.pdf · 12 pages · by Aisha</p>
+              </div>
+              <span class="tag">⭐ 24 saves</span>
+            </div>
+            <div class="note">
+              <div>
+                <h4>Geometry — Similar Triangles</h4>
+                <p>.png · diagram set · by Daniyar</p>
+              </div>
+              <span class="tag">⭐ 15 saves</span>
+            </div>
+            <div class="timer" style="margin-top:4px">
+              <div class="muted" style="font-weight:700; letter-spacing:.2px">Pomodoro</div>
+              <div class="clock" style="margin:8px 0 6px">25:00</div>
+              <div class="muted">stay focused • earn points</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container" id="noteshare">
+    <div class="split">
+      <!-- Upload / Add note form -->
+      <section class="card">
+        <div class="card-inner">
+          <span class="pill">📚 NoteShare</span>
+          <h2 style="margin:10px 0 6px">Upload your note</h2>
+          <p class="muted" style="margin:0 0 16px">Add a link to Google Drive/Docs, PDF, image, or any file that classmates can view.</p>
+          <form id="noteForm">
+            <div class="grid" style="display:grid; gap:12px; grid-template-columns: 1fr 1fr;">
+              <div>
+                <label>Title</label>
+                <input type="text" id="title" placeholder="e.g., History — WWI causes" required />
+              </div>
+              <div>
+                <label>Subject</label>
+                <select id="subject" required>
+                  <option value="">Choose…</option>
+                  <option>Math</option>
+                  <option>Biology</option>
+                  <option>Chemistry</option>
+                  <option>Physics</option>
+                  <option>History</option>
+                  <option>Geography</option>
+                  <option>Literature</option>
+                  <option>Languages</option>
+                  <option>Other</option>
+                </select>
+              </div>
+            </div>
+            <label>File / Link URL</label>
+            <input type="url" id="url" placeholder="https://drive.google.com/…" required />
+
+            <label>Description (optional)</label>
+            <textarea id="desc" placeholder="Short summary, page numbers, tips…"></textarea>
+
+            <div style="display:flex; gap:10px; align-items:center; margin-top:12px">
+              <button class="btn" type="submit">+ Add to database</button>
+              <button class="btn secondary" type="button" id="seedBtn">Generate demo data</button>
+              <button class="btn ghost" type="button" id="clearBtn">Clear all</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- Library / Filters -->
+      <section class="card">
+        <div class="card-inner">
+          <span class="pill">🔎 Browse notes</span>
+          <div style="display:grid; gap:10px; margin-top:10px">
+            <div style="display:grid; gap:10px; grid-template-columns: 1fr .6fr .6fr">
+              <input id="search" placeholder="Search title, subject, author…" />
+              <select id="filterSubject">
+                <option value="">All subjects</option>
+                <option>Math</option>
+                <option>Biology</option>
+                <option>Chemistry</option>
+                <option>Physics</option>
+                <option>History</option>
+                <option>Geography</option>
+                <option>Literature</option>
+                <option>Languages</option>
+                <option>Other</option>
+              </select>
+              <select id="sortBy">
+                <option value="latest">Latest</option>
+                <option value="popular">Most saved</option>
+                <option value="az">A → Z</option>
+              </select>
+            </div>
+
+            <div id="notesList" class="list" style="margin-top:6px"></div>
+            <div id="emptyState" class="muted" style="text-align:center; padding:20px 0; display:none">No notes yet. Be the first to share ✨</div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="space"></div>
+
+    <!-- Focus Time -->
+    <section id="focustime" class="card">
+      <div class="card-inner">
+        <div style="display:flex; gap:10px; align-items:center; justify-content:space-between; flex-wrap:wrap">
+          <span class="pill">⏱️ Focus Time — Pomodoro (25/5)</span>
+          <div class="muted">Рус: таймер помодоро с баллами и скинами</div>
+        </div>
+        <div class="space"></div>
+        <div class="split">
+          <div class="timer">
+            <div class="muted" id="phaseLabel">Focus</div>
+            <div class="clock"><span class="seg" id="min">25</span>:<span class="seg" id="sec">00</span></div>
+            <div class="timer-controls">
+              <button class="btn" id="startBtn">Start</button>
+              <button class="btn secondary" id="pauseBtn" disabled>Pause</button>
+              <button class="btn ghost" id="resetBtn">Reset</button>
+              <select id="durPreset" class="btn ghost" title="Preset">
+                <option value="25-5">25/5</option>
+                <option value="50-10">50/10</option>
+                <option value="15-3">15/3</option>
+                <option value="custom">Custom…</option>
+              </select>
+            </div>
+            <div style="margin-top:12px" class="muted">Completed focus sessions: <b id="sessions">0</b> · Points: <b id="points">0</b></div>
+          </div>
+
+          <div class="card" style="background:rgba(255,255,255,.03); border:1px dashed rgba(255,255,255,.12);">
+            <div class="card-inner">
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:10px">
+                <h3 style="margin:0">Avatar</h3>
+                <div class="tag">Customize with points</div>
+              </div>
+              <div style="display:grid; grid-template-columns: 120px 1fr; gap:16px; align-items:center; margin-top:12px">
+                <div id="avatarPreview" class="skin preview" style="height:120px">🌙</div>
+                <div class="muted">Earn points by finishing focus sessions. Unlock skins below and set your avatar vibe ✨</div>
+              </div>
+              <div class="space"></div>
+              <div class="shop-grid" id="shop"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="container">
+    <div>Built for students • <span class="muted">NoteShare & Focus Time</span></div>
+    <div class="muted" style="margin-top:6px">Data is saved locally in your browser (LocalStorage). Connect to real backend later.</div>
+  </footer>
+
+  <script>
+  // ——————— Shared utils ———————
+  const $ = (q, root=document) => root.querySelector(q);
+  const $$ = (q, root=document) => [...root.querySelectorAll(q)];
+  const save = (k,v)=> localStorage.setItem(k, JSON.stringify(v));
+  const load = (k, d=undefined)=> JSON.parse(localStorage.getItem(k) || JSON.stringify(d));
+  const niceDate = ts => new Date(ts).toLocaleString();
+
+  // ——————— NoteShare ———————
+  const notesKey = 'ns_notes_v1';
+  const notesList = $('#notesList');
+  const emptyState = $('#emptyState');
+  const searchInput = $('#search');
+  const filterSubject = $('#filterSubject');
+  const sortBy = $('#sortBy');
+
+  function renderNotes(){
+    let items = load(notesKey, []);
+    const q = searchInput.value.trim().toLowerCase();
+    const subj = filterSubject.value;
+    if(q) items = items.filter(n => [n.title, n.subject, n.author, n.desc].join(' ').toLowerCase().includes(q));
+    if(subj) items = items.filter(n => n.subject === subj);
+
+    if(sortBy.value==='popular') items.sort((a,b)=> (b.saves||0)-(a.saves||0));
+    else if(sortBy.value==='az') items.sort((a,b)=> a.title.localeCompare(b.title));
+    else items.sort((a,b)=> b.created - a.created);
+
+    notesList.innerHTML = '';
+    if(!items.length){ emptyState.style.display='block'; return }
+    emptyState.style.display='none';
+
+    for(const n of items){
+      const el = document.createElement('div'); el.className='note';
+      el.innerHTML = `
+        <div>
+          <h4>${n.title} <span class="tag" style="margin-left:6px">${n.subject}</span></h4>
+          <p>${n.url.includes('http') ? new URL(n.url).hostname : n.url} · by ${n.author || 'Anonymous'} · <span class="muted">${niceDate(n.created)}</span></p>
+          ${n.desc? `<p style="margin-top:6px">${n.desc}</p>`:''}
+        </div>
+        <div style="display:grid; gap:8px; justify-items:end">
+          <a class="btn" href="${n.url}" target="_blank" rel="noopener">Open</a>
+          <button class="btn secondary" data-save="${n.id}">⭐ Save <span>(${n.saves||0})</span></button>
+        </div>`;
+      notesList.appendChild(el);
+    }
+
+    // save buttons
+    $$('button[data-save]').forEach(btn=>{
+      btn.onclick = () => {
+        const id = btn.getAttribute('data-save');
+        const data = load(notesKey, []);
+        const item = data.find(x=>x.id===id);
+        if(item){ item.saves = (item.saves||0)+1; save(notesKey, data); renderNotes(); }
+      }
+    })
+  }
+
+  $('#noteForm').addEventListener('submit', e=>{
+    e.preventDefault();
+    const title = $('#title').value.trim();
+    const subject = $('#subject').value;
+    const url = $('#url').value.trim();
+    const desc = $('#desc').value.trim();
+    if(!title || !subject || !url) return;
+    const data = load(notesKey, []);
+    data.push({ id: crypto.randomUUID(), title, subject, url, desc, created: Date.now(), saves: 0, author: 'You' });
+    save(notesKey, data);
+    e.target.reset();
+    renderNotes();
+  });
+
+  $('#seedBtn').onclick = () => {
+    const demo = [
+      {title:'Biology — Cell Division', subject:'Biology', url:'https://example.com/cell-division.pdf', desc:'Mitosis vs meiosis quick sheet', saves: 24},
+      {title:'Geometry — Similar Triangles', subject:'Math', url:'https://example.com/triangles.png', desc:'AA, SAS, SSS with diagrams', saves: 15},
+      {title:'History — WWI Causes', subject:'History', url:'https://example.com/wwi-notes', desc:'MAIN causes summary', saves: 9},
+    ];
+    const now = Date.now();
+    const data = demo.map((d,i)=>({ id: crypto.randomUUID(), ...d, created: now - i*3600_000, author:['Aisha','Daniyar','Gaukhar'][i%3]}));
+    save(notesKey, data);
+    renderNotes();
+  }
+  $('#clearBtn').onclick = () => { localStorage.removeItem(notesKey); renderNotes(); }
+
+  [searchInput, filterSubject, sortBy].forEach(el=> el.addEventListener('input', renderNotes));
+
+  // ——————— Focus Time (Pomodoro + Shop) ———————
+  const minEl = $('#min');
+  const secEl = $('#sec');
+  const phaseLabel = $('#phaseLabel');
+  const startBtn = $('#startBtn');
+  const pauseBtn = $('#pauseBtn');
+  const resetBtn = $('#resetBtn');
+  const durPreset = $('#durPreset');
+  const sessionsEl = $('#sessions');
+  const pointsEl = $('#points');
+  const avatarPreview = $('#avatarPreview');
+  const shop = $('#shop');
+
+  const FT = {
+    key: 'ft_state_v1',
+    state: load('ft_state_v1', {
+      focus: 25, break: 5, phase: 'focus', remaining: 25*60, running: false,
+      sessions: 0, points: 0, equipped: '🌙', skinsOwned: ['🌙']
+    }),
+    timer: null
+  };
+
+  function updateUI(){
+    const s = FT.state;
+    const m = Math.floor(s.remaining/60).toString().padStart(2,'0');
+    const sec = (s.remaining%60).toString().padStart(2,'0');
+    minEl.textContent = m; secEl.textContent = sec;
+    phaseLabel.textContent = s.phase==='focus' ? 'Focus' : 'Break';
+    sessionsEl.textContent = s.sessions; pointsEl.textContent = s.points;
+    avatarPreview.textContent = s.equipped;
+    startBtn.disabled = s.running; pauseBtn.disabled = !s.running;
+  }
+
+  function saveFT(){ save(FT.key, FT.state) }
+
+  function tick(){
+    if(!FT.state.running) return;
+    FT.state.remaining -= 1; if(FT.state.remaining < 0) FT.state.remaining = 0;
+    updateUI();
+    if(FT.state.remaining===0){
+      if(FT.state.phase==='focus'){
+        FT.state.sessions += 1; FT.state.points += 10; // reward
+        FT.state.phase='break'; FT.state.remaining = FT.state.break*60; chime();
+      } else {
+        FT.state.phase='focus'; FT.state.remaining = FT.state.focus*60; chime();
+      }
+      saveFT(); buildShop();
+    }
+  }
+
+  function start(){ FT.state.running = true; saveFT(); updateUI(); }
+  function pause(){ FT.state.running = false; saveFT(); updateUI(); }
+  function reset(){ FT.state.running=false; FT.state.phase='focus'; FT.state.remaining=FT.state.focus*60; saveFT(); updateUI(); }
+
+  startBtn.onclick = start; pauseBtn.onclick = pause; resetBtn.onclick = reset;
+  durPreset.onchange = ()=>{
+    if(durPreset.value==='custom'){
+      const f = +prompt('Focus minutes?', FT.state.focus) || FT.state.focus;
+      const b = +prompt('Break minutes?', FT.state.break) || FT.state.break;
+      FT.state.focus=f; FT.state.break=b; FT.state.phase='focus'; FT.state.remaining=f*60; saveFT(); updateUI();
+    } else {
+      const [f,b] = durPreset.value.split('-').map(Number);
+      FT.state.focus=f; FT.state.break=b; FT.state.phase='focus'; FT.state.remaining=f*60; saveFT(); updateUI();
+    }
+  }
+
+  function chime(){
+    try {
+      const ctx = new (window.AudioContext||window.webkitAudioContext)();
+      const o = ctx.createOscillator(); const g = ctx.createGain();
+      o.connect(g); g.connect(ctx.destination); o.type='sine'; o.frequency.value=880;
+      o.start(); g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime+0.8); setTimeout(()=>{o.stop(); ctx.close()}, 900);
+    } catch(e){ /* silent */ }
+  }
+
+  setInterval(()=>{ if(FT.state.running){ tick(); saveFT(); } }, 1000);
+
+  const allSkins = [
+    {id:'🌙', name:'Moon', cost:0},
+    {id:'⭐', name:'Star', cost:20},
+    {id:'🔥', name:'Flame', cost:40},
+    {id:'🌿', name:'Leaf', cost:60},
+    {id:'⚡', name:'Bolt', cost:80},
+    {id:'💎', name:'Crystal', cost:120},
+  ];
+
+  function buildShop(){
+    shop.innerHTML='';
+    for(const s of allSkins){
+      const owned = FT.state.skinsOwned.includes(s.id);
+      const canBuy = FT.state.points >= s.cost && !owned;
+      const item = document.createElement('div'); item.className = 'skin' + (owned? '':' locked');
+      item.innerHTML = `
+        <div class="preview">${s.id}</div>
+        <div style="display:flex; align-items:center; justify-content:space-between">
+          <div><b>${s.name}</b> <span class="muted">· ${s.cost} pts</span></div>
+          <div style="display:flex; gap:8px">
+            ${owned? `<button class="btn" data-equip="${s.id}">Equip</button>` : `<button class="btn" data-buy="${s.id}" ${canBuy?'':'disabled'}>Buy</button>`}
+          </div>
+        </div>`;
+      shop.appendChild(item);
+    }
+
+    $$('button[data-buy]', shop).forEach(btn=>{
+      btn.onclick = ()=>{
+        const id = btn.getAttribute('data-buy');
+        const skin = allSkins.find(x=>x.id===id);
+        if(FT.state.points >= skin.cost){
+          FT.state.points -= skin.cost; FT.state.skinsOwned.push(id); saveFT(); buildShop(); updateUI();
+        }
+      }
+    })
+
+    $$('button[data-equip]', shop).forEach(btn=>{
+      btn.onclick = ()=>{
+        FT.state.equipped = btn.getAttribute('data-equip'); saveFT(); updateUI();
+      }
+    })
+  }
+
+  // ——————— init ———————
+  function init(){
+    // migrate remaining when changing preset
+    if(!FT.state.remaining) FT.state.remaining = FT.state.focus*60;
+    renderNotes(); updateUI(); buildShop();
+  }
+  init();
+  </script>
+</body>
+</html>
+	
